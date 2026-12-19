@@ -13,6 +13,7 @@ namespace JoyMap.Forms
             InitializeComponent();
             GlobalStatuses = globalStatuses ?? [];
             AllocateEntryId = allocateEntryId;
+            ExistingState = existing?.State;
             GroupId = groupId;
             lId.Text = $"ID: {groupId}";
 
@@ -31,6 +32,7 @@ namespace JoyMap.Forms
         }
 
         public string GroupId { get; }
+        private ModeGroupState? ExistingState { get; }
         public ModeGroupInstance? Result { get; private set; }
 
         private List<(ModeEntryInstance Instance, ListViewItem Row)> Entries { get; } = [];
@@ -63,7 +65,7 @@ namespace JoyMap.Forms
                 textName.Text.Trim(),
                 defaultId,
                 Entries.Select(e => e.Instance.Entry).ToList());
-            Result = new ModeGroupInstance(group, Entries.Select(e => e.Instance).ToList());
+            Result = new ModeGroupInstance(group, Entries.Select(e => e.Instance).ToList(), ExistingState);
             btnOk.Enabled = true;
         }
 

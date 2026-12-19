@@ -25,6 +25,9 @@ namespace JoyMap.Undo.Action.ModeGroupAction
         {
             if (!IsValid)
                 return;
+            // Old and updated instances share their mode state; make sure the active mode
+            // still exists in the instance being applied (e.g. after undoing an added mode).
+            inst.EnsureValidActiveMode();
             TargetProfile.ModeGroups[RowIndex] = inst;
             var row = Form.ModeGroupListView.Items[RowIndex];
             row.Text = inst.Group.Name;
