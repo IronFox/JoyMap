@@ -1069,7 +1069,13 @@ namespace JoyMap
                     .Select(g => new JoyMap.Forms.GlobalStatusRef(g.Id, g.Status.Name, () => g.CurrentValue));
                 var modeRefs = ActiveProfile.ModeGroups
                     .SelectMany(mg => mg.EntryInstances.Select(e =>
-                        new JoyMap.Forms.GlobalStatusRef(e.Id, $"{mg.Group.Name}: {e.Entry.Name}", () => mg.IsModeActive(e.Id))));
+                    {
+                        // Capture the shared state, not the instance: editing the group replaces the
+                        // instance but keeps the state, so resolvers built from this stay live.
+                        var state = mg.State;
+                        var id = e.Id;
+                        return new JoyMap.Forms.GlobalStatusRef(id, $"{mg.Group.Name}: {e.Entry.Name}", () => state.IsModeActive(id));
+                    }));
                 return [.. gsRefs, .. modeRefs];
             }
 
