@@ -5,14 +5,15 @@ namespace JoyMap.ControllerTracking
     public enum SpikeFilterMethod
     {
         /// <summary>
-        /// Holds the last good value when an input suddenly jumps, until the jump has lasted
-        /// longer than the maximum spike duration. Ordinary movement is not delayed.
+        /// Holds the last good value when an input suddenly jumps, until the jump proves
+        /// to be a real movement or has lasted longer than the maximum spike duration.
+        /// Ordinary movement is not delayed.
         /// </summary>
         HoldOnJump,
 
         /// <summary>
         /// Reports the median of the recent past. Also catches spikes that ramp up gradually,
-        /// but delays all movement by the maximum spike duration.
+        /// but is slow to notice when a movement starts or changes speed.
         /// </summary>
         Median
     }

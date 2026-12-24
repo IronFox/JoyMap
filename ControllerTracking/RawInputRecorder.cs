@@ -1,4 +1,3 @@
-using JoyMap.Windows;
 using System.Collections.Concurrent;
 using System.Diagnostics;
 
@@ -19,18 +18,7 @@ namespace JoyMap.ControllerTracking
         /// <summary>
         /// Whether new input is recorded. Input recorded before disabling is kept.
         /// </summary>
-        public bool Enabled
-        {
-            get;
-            set
-            {
-                if (field == value)
-                    return;
-                field = value;
-                // By default, Windows wakes the polling threads only about every 16 ms.
-                TimerResolution.SetHigh(value);
-            }
-        }
+        public bool Enabled { get; set; }
 
         public bool HasData => !Recordings.IsEmpty;
 

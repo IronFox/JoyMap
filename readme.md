@@ -202,12 +202,14 @@ Worn controllers can report short, random jumps while a stick is barely moved or
 | **Also filter buttons and POV hats** | Off | Delays every press and release by the spike duration, and ignores shorter presses |
 
 **Methods:**
-- **Hold on sudden jumps**: When an axis jumps by at least the threshold, JoyMap keeps the last good value until the axis returns or the jump has outlasted the spike duration. Slow and moderate movement passes without delay; only very quick movement is delayed, by up to the spike duration.
-- **Median**: Always reports the median of the recent past. This also catches spikes that build up gradually, but delays **all** movement by about the spike duration.
+- **Hold on sudden jumps**: When an axis jumps by at least the threshold, JoyMap keeps the last good value until the axis returns, keeps moving steadily in the same direction, or the jump has outlasted the spike duration. Slow and moderate movement passes without delay; only very quick movement is delayed, by up to the spike duration.
+- **Median**: Always reports the median of the recent past. This also catches spikes that build up gradually, but is slow to notice when a movement starts: quick movement is delayed by most of the spike duration. Slow movement can occasionally trigger twice when it crosses a threshold; use **Delay Release** on the trigger if that happens.
+
+**Prediction:** To make up for the delay of the filter, JoyMap always continues the current motion: the position it reports to triggers and Xbox axes is the filtered position plus the current speed times the delay. The prediction never goes beyond what the controller really reports, so stopping short of a threshold does not trigger it. A sudden movement out of rest cannot be predicted.
 
 **Tuning:**
 - Spikes still get through: raise the spike duration first, then lower the threshold. If that does not help, try **Median**
-- Quick movement feels delayed: lower the spike duration or raise the threshold
+- Quick movement feels delayed: use **Hold on sudden jumps**, lower the spike duration, or raise the threshold
 
 <a id="raw-input-recording"></a>
 #### Raw Input Recording

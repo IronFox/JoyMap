@@ -59,7 +59,7 @@ namespace JoyMap
             try { Directory.CreateDirectory(Path.GetDirectoryName(LogFilePath)!); File.WriteAllText(LogFilePath, ""); } catch { }
             var families = Registry.LoadAll();
                 InputMonitor = new InputMonitor(Handle, families);
-                InputMonitor.RawInputRecorder.Enabled = AppConfig.Instance.RecordRawInput;
+                ApplyOptions();
                 GlobalKeyboardHook.Install();
                 RefreshProfileList();
 #if !DEBUG
@@ -834,7 +834,6 @@ namespace JoyMap
             using var form = new OptionsForm(AppConfig.Instance.SpikeFilter, AppConfig.Instance.RecordRawInput);
             if (form.ShowDialog(this) != DialogResult.OK)
                 return;
-            InputMonitor.RawInputRecorder.Enabled = form.RecordRawInput;
             try
             {
                 AppConfig.Instance.UpdateOptions(form.SpikeFilter, form.RecordRawInput);
@@ -844,6 +843,15 @@ namespace JoyMap
                 Log("Failed to save options", ex);
                 MessageBox.Show(this, $"The options are active, but could not be saved and will be lost on exit:\n{ex.Message}", "Options", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
+            ApplyOptions();
+        }
+
+        private void ApplyOptions()
+        {
+            var config = AppConfig.Instance;
+            InputMonitor.RawInputRecorder.Enabled = config.RecordRawInput;
+            // Filtering and recording both need input to be polled at the intended rate.
+            TimerResolution.IsHigh = config.SpikeFilter.Enabled || config.RecordRawInput;
         }
 
         private void fileToolStripMenuItem_DropDownOpening(object sender, EventArgs e)

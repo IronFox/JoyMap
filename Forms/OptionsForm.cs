@@ -60,9 +60,9 @@ namespace JoyMap.Forms
             labelMethodHelp.Text = SelectedMethod switch
             {
                 SpikeFilterMethod.Median =>
-                    "Reports the median of the recent past. Also catches spikes that build up gradually, but delays all movement by about the spike duration.",
+                    "Reports the median of the recent past. Also catches spikes that build up gradually, but quick movement is delayed by up to the spike duration.",
                 _ =>
-                    "Keeps the last good value when an axis suddenly jumps, until the jump outlasts the spike duration. Only very quick movement is delayed."
+                    "Keeps the last good value when an axis suddenly jumps, until it proves to be a real movement or outlasts the spike duration. Only very quick movement is delayed."
             };
         }
     }

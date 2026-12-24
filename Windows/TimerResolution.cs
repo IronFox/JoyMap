@@ -13,10 +13,22 @@ namespace JoyMap.Windows
         private const uint IgnoreTimerResolution = 4;
 
         /// <summary>
-        /// Requests a resolution of 1 ms or returns to the system default.
-        /// Calls must alternate between true and false. Best effort: failures are ignored.
+        /// Requests a resolution of 1 ms instead of the system default of about 16 ms.
+        /// Best effort: failures are ignored.
         /// </summary>
-        public static void SetHigh(bool high)
+        public static bool IsHigh
+        {
+            get;
+            set
+            {
+                if (field == value)
+                    return;
+                field = value;
+                Apply(value);
+            }
+        }
+
+        private static void Apply(bool high)
         {
             // Windows 11 otherwise ignores the request while all windows are covered, e.g. by a game.
             // Older versions do not know this flag and reject it, but do not need it either.
