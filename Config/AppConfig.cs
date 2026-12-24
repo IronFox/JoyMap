@@ -1,10 +1,12 @@
+using JoyMap.ControllerTracking;
 using JoyMap.Util;
 
 namespace JoyMap.Config
 {
     /// <summary>
-    /// Persisted in My Documents/JoyMap/Config.json. Allows redirecting each data
-    /// file and the log output to arbitrary directories (e.g. a cloud-synced folder).
+    /// Persisted in My Documents/JoyMap/Config.json. Holds the application-wide options
+    /// and allows redirecting each data file and the log output to arbitrary directories
+    /// (e.g. a cloud-synced folder).
     /// A missing file is auto-generated on launch with <c>.\</c> defaults, which
     /// resolve to the application's base directory.
     /// </summary>
@@ -45,6 +47,9 @@ namespace JoyMap.Config
 
         /// <summary>Directory to which <c>joymap.log</c> is written.</summary>
         public string LogDirectory { get; set; } = DefaultRelative;
+
+        /// <summary>Optional suppression of short input spikes, for all controllers.</summary>
+        public SpikeFilterSettings SpikeFilter { get; set => field = value ?? new(); } = new();
 
         // ── Resolved path helpers ─────────────────────────────────────────────
 
@@ -98,14 +103,31 @@ namespace JoyMap.Config
             return cfg;
         }
 
+        /// <summary>
+        /// Replaces the spike filter settings and persists the config.
+        /// The new settings take effect immediately, even if they cannot be saved.
+        /// </summary>
+        /// <exception cref="IOException">The config file could not be written.</exception>
+        /// <exception cref="UnauthorizedAccessException">The config file could not be written.</exception>
+        internal void UpdateSpikeFilter(SpikeFilterSettings settings)
+        {
+            SpikeFilter = settings;
+            Write(this);
+        }
+
         private static void Save(AppConfig cfg)
         {
             try
             {
-                Directory.CreateDirectory(ConfigDir);
-                File.WriteAllText(ConfigPath, JsonUtil.Serialize(cfg));
+                Write(cfg);
             }
             catch { }
+        }
+
+        private static void Write(AppConfig cfg)
+        {
+            Directory.CreateDirectory(ConfigDir);
+            File.WriteAllText(ConfigPath, JsonUtil.Serialize(cfg));
         }
     }
 }

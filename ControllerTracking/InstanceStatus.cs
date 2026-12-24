@@ -1,4 +1,6 @@
-﻿using SharpDX.DirectInput;
+﻿using JoyMap.Config;
+using SharpDX.DirectInput;
+using System.Diagnostics;
 
 namespace JoyMap.ControllerTracking
 {
@@ -99,7 +101,7 @@ namespace JoyMap.ControllerTracking
             return bits;
         }
 
-        internal void UpdateInstance(JoystickState state, int axisResolution)
+        internal void UpdateInstance(JoystickState state, int axisResolution, SpikeFilter filter)
         {
             var buttons = state.Buttons;
             int buttonCount = buttons?.Length ?? 0;
@@ -118,7 +120,7 @@ namespace JoyMap.ControllerTracking
                 ButtonCount: buttonCount,
                 ButtonsBits: buttonsBits
             );
-            Update(currentState);
+            Update(filter.Apply(currentState, AppConfig.Instance.SpikeFilter, Stopwatch.GetElapsedTime(0)));
         }
     }
 }

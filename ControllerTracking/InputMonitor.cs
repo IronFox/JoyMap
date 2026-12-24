@@ -9,6 +9,7 @@ namespace JoyMap.ControllerTracking
     {
         public Joystick? Joystick { get; private set; }
         public bool IsAcquired { get; private set; } = false;
+        private SpikeFilter SpikeFilter { get; } = new();
 
         public const int Resolution = 10000;
         public void Begin(DirectInput di, IntPtr windowHandle, CancellationToken cancel)
@@ -54,7 +55,7 @@ namespace JoyMap.ControllerTracking
                 try
                 {
                     Joystick.Poll();
-                    TargetStatus.UpdateInstance(Joystick.GetCurrentState(), Resolution);
+                    TargetStatus.UpdateInstance(Joystick.GetCurrentState(), Resolution, SpikeFilter);
                 }
                 catch (Exception ex)
                 {

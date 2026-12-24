@@ -828,6 +828,22 @@ namespace JoyMap
             form.ShowDialog(this);
         }
 
+        private void optionsToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            using var form = new OptionsForm(AppConfig.Instance.SpikeFilter);
+            if (form.ShowDialog(this) != DialogResult.OK)
+                return;
+            try
+            {
+                AppConfig.Instance.UpdateSpikeFilter(form.SpikeFilter);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                Log("Failed to save options", ex);
+                MessageBox.Show(this, $"The options are active, but could not be saved and will be lost on exit:\n{ex.Message}", "Options", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+        }
+
         internal void ApplyHidingForCurrentProfile()
         {
             if (ActiveProfile?.HideControllers == true)

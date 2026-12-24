@@ -41,6 +41,7 @@
             saveDebugOnlyToolStripMenuItem = new ToolStripMenuItem();
             toolStripMenuItem6 = new ToolStripSeparator();
             editControllerFamiliesToolStripMenuItem = new ToolStripMenuItem();
+            optionsToolStripMenuItem = new ToolStripMenuItem();
             toolStripMenuItem8 = new ToolStripSeparator();
             quitToolStripMenuItem = new ToolStripMenuItem();
             profilesToolStripMenuItem = new ToolStripMenuItem();
@@ -187,7 +188,7 @@
             // 
             // fileToolStripMenuItem
             // 
-            fileToolStripMenuItem.DropDownItems.AddRange(new ToolStripItem[] { saveDebugOnlyToolStripMenuItem, toolStripMenuItem6, editControllerFamiliesToolStripMenuItem, toolStripMenuItem8, quitToolStripMenuItem });
+            fileToolStripMenuItem.DropDownItems.AddRange(new ToolStripItem[] { saveDebugOnlyToolStripMenuItem, toolStripMenuItem6, editControllerFamiliesToolStripMenuItem, optionsToolStripMenuItem, toolStripMenuItem8, quitToolStripMenuItem });
             fileToolStripMenuItem.Name = "fileToolStripMenuItem";
             fileToolStripMenuItem.Size = new Size(54, 29);
             fileToolStripMenuItem.Text = "File";
@@ -210,6 +211,13 @@
             editControllerFamiliesToolStripMenuItem.Size = new Size(311, 34);
             editControllerFamiliesToolStripMenuItem.Text = "Edit Controller Families ...";
             editControllerFamiliesToolStripMenuItem.Click += editControllerFamiliesToolStripMenuItem_Click;
+            // 
+            // optionsToolStripMenuItem
+            // 
+            optionsToolStripMenuItem.Name = "optionsToolStripMenuItem";
+            optionsToolStripMenuItem.Size = new Size(311, 34);
+            optionsToolStripMenuItem.Text = "Options ...";
+            optionsToolStripMenuItem.Click += optionsToolStripMenuItem_Click;
             // 
             // toolStripMenuItem8
             // 
@@ -1245,6 +1253,7 @@
         private ToolStripMenuItem suspendSelectedToolStripMenuItem;
         private ToolStripSeparator toolStripMenuItem7;
         private ToolStripMenuItem editControllerFamiliesToolStripMenuItem;
+        private ToolStripMenuItem optionsToolStripMenuItem;
         private ToolStripSeparator toolStripMenuItem8;
         private TabControl tabControl;
         private TabPage tabEvents;

@@ -10,6 +10,8 @@
     - [Settings Tab](#settings-tab)
   - [Save and Load](#save-and-load)
   - [Controller Families](#controller-families)
+  - [Options](#options)
+    - [Input Spike Filter](#input-spike-filter)
   - [Global Statuses](#global-statuses)
     - [Global Status Modes](#global-status-modes)
     - [Creating/Editing a Global Status](#creatingediting-a-global-status)
@@ -179,6 +181,32 @@ Controller families allow treating different physical controllers as functionall
 **Use Case Example:**
 - Group "Logitech F310" and "Xbox 360 Controller" in a "Gamepad" family
 - Triggers recorded on F310 will now also accept input from Xbox 360 Controller
+
+<a id="options"></a>
+### Options
+
+**File** → **Options ...** opens the application-wide options. They apply to all profiles and controllers, take effect on **Ok**, and are saved in `[My Documents]\JoyMap\Config.json`.
+
+<a id="input-spike-filter"></a>
+#### Input Spike Filter
+
+Worn controllers can report short, random jumps while a stick is barely moved or not touched at all. The spike filter removes these before triggers and Xbox axis bindings see them. It is **off by default**.
+
+| Option | Default | Meaning |
+|---|---|---|
+| **Filter out short input spikes** | Off | Enables the filter |
+| **Method** | Hold on sudden jumps | See below |
+| **Jump threshold** | 15% | Smallest sudden axis change treated as a possible spike. 100% is the distance from center to full deflection. Not used by **Median** |
+| **Maximum spike duration** | 100 ms | Spikes shorter than this are removed (10-1000 ms) |
+| **Also filter buttons and POV hats** | Off | Delays every press and release by the spike duration, and ignores shorter presses |
+
+**Methods:**
+- **Hold on sudden jumps**: When an axis jumps by at least the threshold, JoyMap keeps the last good value until the axis returns or the jump has outlasted the spike duration. Slow and moderate movement passes without delay; only very quick movement is delayed, by up to the spike duration.
+- **Median**: Always reports the median of the recent past. This also catches spikes that build up gradually, but delays **all** movement by about the spike duration.
+
+**Tuning:**
+- Spikes still get through: raise the spike duration first, then lower the threshold. If that does not help, try **Median**
+- Quick movement feels delayed: lower the spike duration or raise the threshold
 
 <a id="global-statuses"></a>
 ### Global Statuses
@@ -912,6 +940,9 @@ The Action Dialog has a second mode — **On-Change** — available via its seco
 - Check Windows **Game Controllers** (joy.cpl) to verify detection
 - For HOTAS/throttles: May appear as "Supplemental" or "Flight" device type
 - Try USB connection (not Bluetooth) to rule out connection issues
+
+**Inputs trigger randomly or axes jump without being moved:**
+- The controller is probably worn. Enable the [Input Spike Filter](#input-spike-filter) in **File** → **Options ...**
 
 **Profile doesn't auto-activate:**
 - Check process/window regex is correct (use **Pick...** to recapture)
