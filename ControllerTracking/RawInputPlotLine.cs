@@ -6,11 +6,6 @@ namespace JoyMap.ControllerTracking
     internal static class RawInputPlotLine
     {
         /// <summary>
-        /// Longer pauses between samples, e.g. while the controller was disconnected, interrupt the line.
-        /// </summary>
-        private static TimeSpan MaxGap { get; } = TimeSpan.FromMilliseconds(200);
-
-        /// <summary>
         /// Builds the lines to draw. Of all samples that share a pixel column, only the first, lowest, highest
         /// and last are kept, so that even the shortest spike stays visible at any zoom level.
         /// </summary>
@@ -20,7 +15,7 @@ namespace JoyMap.ControllerTracking
         /// <param name="duration">Time from the left to the right edge</param>
         /// <param name="width">Width in pixels</param>
         /// <returns>
-        /// Uninterrupted lines. X is in pixels from the left edge, Y is the axis value.
+        /// Lines, interrupted where nothing was recorded. X is in pixels from the left edge, Y is the axis value.
         /// The lines extend to the nearest samples outside of the edges, if any.
         /// </returns>
         public static List<List<PointF>> Build(RawInputSamples samples, int axis, TimeSpan start, TimeSpan duration, int width)
@@ -41,7 +36,7 @@ namespace JoyMap.ControllerTracking
             {
                 ref readonly var sample = ref samples[i];
                 var point = new PointF((float)((sample.Time - start).Ticks * pixelsPerTick), sample.Values[axis]);
-                bool isGap = sample.Time - previousTime > MaxGap;
+                bool isGap = sample.Time - previousTime > RawInputRecording.MaxGap;
                 int index = (int)MathF.Floor(point.X);
                 if (i == first || isGap || index != columnIndex)
                 {

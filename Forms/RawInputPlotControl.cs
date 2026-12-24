@@ -42,6 +42,7 @@ namespace JoyMap.Forms
         private readonly record struct Plot(RawInputSnapshot Recording, int Axis);
 
         private IReadOnlyList<Plot> Plots { get; set; } = [];
+
         /// <summary>
         /// Results of the spike filter by controller instance. Can lag behind the recordings.
         /// </summary>
@@ -173,8 +174,8 @@ namespace JoyMap.Forms
             bool isVisible = results.Any(x =>
                 !FilterResults.TryGetValue(x.Key, out var previous)
                 || previous.Settings != x.Value.Settings
-                // Results so far did not cover the whole view.
-                || GetEnd(previous) < viewEnd && GetEnd(x.Value) - GetEnd(previous) >= ViewDuration / PlotWidth);
+                // Results so far did not cover the whole view. Spikes can be detected with a delay.
+                || GetEnd(previous) < viewEnd + TimeSpan.FromMilliseconds(previous.Settings.SpikeDurationMs) && GetEnd(x.Value) - GetEnd(previous) >= ViewDuration / PlotWidth);
             if (!isVisible)
                 return;
             FilterResults = results;

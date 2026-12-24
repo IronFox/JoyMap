@@ -63,6 +63,11 @@ namespace JoyMap.ControllerTracking
             InputAxis.Slider1
         ];
 
+        /// <summary>
+        /// Longer pauses between samples mean that recording was interrupted, e.g. while the controller was disconnected.
+        /// </summary>
+        public static TimeSpan MaxGap { get; } = TimeSpan.FromMilliseconds(200);
+
         private Lock Lock { get; } = new();
 
         private RawInputBuffer Buffer { get; } = new(retention);

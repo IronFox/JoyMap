@@ -54,7 +54,6 @@ namespace JoyMap.Forms
             chkSpikeFilter.TabIndex = 0;
             chkSpikeFilter.Text = "Filter out short input spikes (for worn controllers)";
             chkSpikeFilter.UseVisualStyleBackColor = true;
-            chkSpikeFilter.CheckedChanged += SpikeFilterControl_Changed;
             // 
             // labelMethod
             // 
@@ -74,7 +73,7 @@ namespace JoyMap.Forms
             cbMethod.Name = "cbMethod";
             cbMethod.Size = new Size(334, 33);
             cbMethod.TabIndex = 2;
-            cbMethod.SelectedIndexChanged += SpikeFilterControl_Changed;
+            cbMethod.SelectedIndexChanged += cbMethod_SelectedIndexChanged;
             // 
             // labelMethodHelp
             // 

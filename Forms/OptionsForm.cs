@@ -15,14 +15,12 @@ namespace JoyMap.Forms
         {
             InitializeComponent();
 
-            // Must come first: the change handlers of the other controls read the selected method.
             cbMethod.SelectedIndex = Math.Max(0, Methods.IndexOf(x => x == spikeFilter.Method));
             chkSpikeFilter.Checked = spikeFilter.Enabled;
             numThreshold.Value = Math.Clamp((decimal)spikeFilter.JumpThreshold * 100, numThreshold.Minimum, numThreshold.Maximum);
             numDuration.Value = Math.Clamp(spikeFilter.SpikeDurationMs, numDuration.Minimum, numDuration.Maximum);
             chkIncludeButtons.Checked = spikeFilter.IncludeButtons;
             chkRecordRawInput.Checked = recordRawInput;
-            UpdateControls();
         }
 
         /// <summary>
@@ -44,19 +42,8 @@ namespace JoyMap.Forms
 
         private SpikeFilterMethod SelectedMethod => Methods[cbMethod.SelectedIndex];
 
-        private void SpikeFilterControl_Changed(object sender, EventArgs e)
+        private void cbMethod_SelectedIndexChanged(object sender, EventArgs e)
         {
-            UpdateControls();
-        }
-
-        private void UpdateControls()
-        {
-            bool enabled = chkSpikeFilter.Checked;
-            cbMethod.Enabled = enabled;
-            numThreshold.Enabled = enabled && SelectedMethod == SpikeFilterMethod.HoldOnJump;
-            numDuration.Enabled = enabled;
-            chkIncludeButtons.Enabled = enabled;
-
             labelMethodHelp.Text = SelectedMethod switch
             {
                 SpikeFilterMethod.Median =>

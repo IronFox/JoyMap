@@ -48,7 +48,7 @@ namespace JoyMap.ControllerTracking
 
         private class ControllerReplay(SpikeFilterSettings settings)
         {
-            private SpikeFilter Filter { get; } = new();
+            private SpikeFilter Filter { get; set; } = new();
             private RawInputBuffer Filtered { get; } = new(RawInputRecorder.Retention);
             private SpikeLog[] Spikes { get; } = [.. Enumerable.Range(0, AxisValues.AxisCount).Select(_ => new SpikeLog(settings))];
             private TimeSpan? ProcessedUntil { get; set; }
@@ -59,6 +59,13 @@ namespace JoyMap.ControllerTracking
                 for (int i = first; i < samples.Count; i++)
                 {
                     ref readonly var sample = ref samples[i];
+                    if (sample.Time - ProcessedUntil > RawInputRecording.MaxGap)
+                    {
+                        // Nothing is known about the time in between.
+                        Filter = new();
+                        foreach (var log in Spikes)
+                            log.Restart();
+                    }
                     var filtered = Filter.Apply(sample.Values.ToState(), settings, sample.Time);
                     Filtered.Add(new(sample.Time, AxisValues.From(filtered)));
                     for (int axis = 0; axis < AxisValues.AxisCount; axis++)
@@ -73,29 +80,32 @@ namespace JoyMap.ControllerTracking
         /// <summary>
         /// Spikes of one axis.
         /// </summary>
-        private class SpikeLog
+        private class SpikeLog(SpikeFilterSettings settings)
         {
             private delegate void Detector(float value, TimeSpan time, List<Spike> spikes);
 
-            private Detector Detect { get; }
+            private Detector Detect { get; set; } = CreateDetector(settings);
             private List<Spike> Spikes { get; } = [];
 
-            public SpikeLog(SpikeFilterSettings settings)
+            private static Detector CreateDetector(SpikeFilterSettings settings)
             {
                 var duration = TimeSpan.FromMilliseconds(settings.SpikeDurationMs);
                 if (settings.Method == SpikeFilterMethod.Median)
-                    Detect = new OutlierDetector(settings.JumpThreshold, duration).Add;
-                else
+                    return new OutlierDetector(settings.JumpThreshold, duration).Add;
+
+                var detector = new JumpDetector(settings.JumpThreshold, duration);
+                return (value, time, spikes) =>
                 {
-                    var detector = new JumpDetector(settings.JumpThreshold, duration);
-                    Detect = (value, time, spikes) =>
-                    {
-                        detector.Add(value, time, out var spike);
-                        if (spike is not null)
-                            spikes.Add(spike.Value);
-                    };
-                }
+                    detector.Add(value, time, out var spike);
+                    if (spike is not null)
+                        spikes.Add(spike.Value);
+                };
             }
+
+            /// <summary>
+            /// Forgets the input so far, but keeps the spikes found in it.
+            /// </summary>
+            public void Restart() => Detect = CreateDetector(settings);
 
             public void Add(float value, TimeSpan time) => Detect(value, time, Spikes);
 
