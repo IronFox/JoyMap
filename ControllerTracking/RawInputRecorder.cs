@@ -27,7 +27,7 @@ namespace JoyMap.ControllerTracking
             if (!Enabled)
                 return;
             Recordings
-                .GetOrAdd(instanceId, _ => new RawInputRecording(controllerName, Interval, Retention))
+                .GetOrAdd(instanceId, _ => new RawInputRecording(instanceId, controllerName, Interval, Retention))
                 .Add(Stopwatch.GetElapsedTime(StartTimestamp), raw);
         }
 

@@ -20,7 +20,14 @@ namespace JoyMap.Forms
         private static Color CursorColor { get; } = Color.FromArgb(137, 135, 129);
         private static Color TextColor { get; } = Color.White;
         private static Color SecondaryTextColor { get; } = Color.FromArgb(195, 194, 183);
-        private static Color LineColor { get; } = Color.FromArgb(57, 135, 229);
+        internal static Color RawColor { get; } = Color.FromArgb(51, 140, 237);
+        internal static Color FilteredColor { get; } = Color.FromArgb(210, 142, 5);
+        internal static Color SpikeColor { get; } = Color.FromArgb(220, 60, 61);
+
+        /// <summary>
+        /// Spikes are drawn behind the lines, which must stay readable.
+        /// </summary>
+        private const int SpikeOpacity = 120;
 
         /// <summary>
         /// Distances between vertical grid lines to choose from.
@@ -35,6 +42,10 @@ namespace JoyMap.Forms
         private readonly record struct Plot(RawInputSnapshot Recording, int Axis);
 
         private IReadOnlyList<Plot> Plots { get; set; } = [];
+        /// <summary>
+        /// Results of the spike filter by controller instance. Can lag behind the recordings.
+        /// </summary>
+        private IReadOnlyDictionary<Guid, FilteredRecording> FilterResults { get; set; } = new Dictionary<Guid, FilteredRecording>();
         private TimeSpan OldestTime { get; set; }
         private TimeSpan LatestTime { get; set; }
 
@@ -97,6 +108,34 @@ namespace JoyMap.Forms
         }
 
         /// <summary>
+        /// Whether the output of the spike filter is shown.
+        /// </summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        public bool ShowFiltered
+        {
+            get;
+            set
+            {
+                field = value;
+                InvalidatePlots();
+            }
+        } = true;
+
+        /// <summary>
+        /// Whether detected spikes are highlighted.
+        /// </summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        public bool HighlightSpikes
+        {
+            get;
+            set
+            {
+                field = value;
+                InvalidatePlots();
+            }
+        } = true;
+
+        /// <summary>
         /// Smallest height at which all plots are readable.
         /// </summary>
         public int PreferredPlotsHeight => Plots.Count * Font.Height * 8;
@@ -124,6 +163,26 @@ namespace JoyMap.Forms
             if (Follow && (start - ViewStart).Duration() >= ViewDuration / PlotWidth)
                 SetView(start, ViewDuration);
         }
+
+        /// <summary>
+        /// Updates the shown output of the spike filter.
+        /// </summary>
+        internal void SetFilterResults(IReadOnlyDictionary<Guid, FilteredRecording> results)
+        {
+            var viewEnd = ViewStart + ViewDuration;
+            bool isVisible = results.Any(x =>
+                !FilterResults.TryGetValue(x.Key, out var previous)
+                || previous.Settings != x.Value.Settings
+                // Results so far did not cover the whole view.
+                || GetEnd(previous) < viewEnd && GetEnd(x.Value) - GetEnd(previous) >= ViewDuration / PlotWidth);
+            if (!isVisible)
+                return;
+            FilterResults = results;
+            InvalidatePlots();
+        }
+
+        private static TimeSpan GetEnd(FilteredRecording recording) =>
+            recording.Filtered.Count > 0 ? recording.Filtered[^1].Time : TimeSpan.MinValue;
 
         /// <summary>
         /// Shows everything that is recorded.
@@ -278,27 +337,66 @@ namespace JoyMap.Forms
                 return;
 
             var lines = RawInputPlotLine.Build(plot.Recording.Samples, plot.Axis, ViewStart, ViewDuration, area.Width);
-            var (min, max) = GetValueRange(lines);
+            var filteredLines = ShowFiltered && FilterResults.TryGetValue(plot.Recording.InstanceId, out var result)
+                ? RawInputPlotLine.Build(result.Filtered, plot.Axis, ViewStart, ViewDuration, area.Width)
+                : [];
+            var (min, max) = GetValueRange([.. lines, .. filteredLines]);
             float ToY(float value) => area.Bottom - (value - min) / (max - min) * area.Height;
 
-            PaintTitle(g, plot, bounds);
+            Spike[] spikes = [.. GetSpikes(plot).Where(x => x.End >= ViewStart && x.Start <= ViewStart + ViewDuration)];
+
+            PaintTitle(g, plot, bounds, spikes.Length);
             PaintValueGrid(g, area, min, max, ToY);
             PaintTimeGrid(g, area, plot.Recording.StartTime);
 
             var clip = g.Clip;
             g.SetClip(area, CombineMode.Intersect);
+            PaintSpikes(g, area, spikes);
+            // The filtered line is thinner, so that the raw line stays visible where they are equal.
+            float width = Math.Max(1, Font.Height / 16f);
+            PaintLines(g, area, lines, RawColor, width * 2.5f, ToY);
+            PaintLines(g, area, filteredLines, FilteredColor, width, ToY);
+            g.Clip = clip;
+        }
+
+        private static void PaintLines(Graphics g, Rectangle area, List<List<PointF>> lines, Color color, float width, Func<float, float> toY)
+        {
             // Smooth, thick lines are slow to draw and only blur the plot where values change with every pixel.
             bool isDense = lines.Sum(x => x.Count) > area.Width * 2;
             g.SmoothingMode = isDense ? SmoothingMode.None : SmoothingMode.AntiAlias;
-            using (var pen = new Pen(LineColor, isDense ? 1 : Math.Max(1.5f, Font.Height / 12f)) { LineJoin = LineJoin.Round })
+            using (var pen = new Pen(color, isDense ? 1 : width) { LineJoin = LineJoin.Round })
                 foreach (var line in lines)
                 {
-                    PointF[] points = [.. line.Select(p => new PointF(area.Left + p.X, ToY(p.Y)))];
+                    PointF[] points = [.. line.Select(p => new PointF(area.Left + p.X, toY(p.Y)))];
                     if (points.Length > 1)
                         g.DrawLines(pen, points);
                 }
             g.SmoothingMode = SmoothingMode.Default;
-            g.Clip = clip;
+        }
+
+        private IReadOnlyList<Spike> GetSpikes(Plot plot) =>
+            HighlightSpikes && FilterResults.TryGetValue(plot.Recording.InstanceId, out var result) ? result.Spikes[plot.Axis] : [];
+
+        private void PaintSpikes(Graphics g, Rectangle area, IReadOnlyList<Spike> spikes)
+        {
+            float minWidth = Math.Max(3, Font.Height / 6f);
+            using var brush = new SolidBrush(Color.FromArgb(SpikeOpacity, SpikeColor));
+            float ToX(TimeSpan time) => area.Left + (float)((time - ViewStart) / ViewDuration * area.Width);
+
+            float previousRight = area.Left;
+            foreach (var spike in spikes)
+            {
+                float left = ToX(spike.Start);
+                float right = ToX(spike.End);
+                float missingWidth = Math.Max(0, minWidth - (right - left));
+                // Overlapping highlights would add up to a different color.
+                left = Math.Max(left - missingWidth / 2, previousRight);
+                right += missingWidth / 2;
+                if (right <= left)
+                    continue;
+                g.FillRectangle(brush, left, area.Top, right - left, area.Height);
+                previousRight = right;
+            }
         }
 
         private (float Min, float Max) GetValueRange(List<List<PointF>> lines)
@@ -314,12 +412,15 @@ namespace JoyMap.Forms
             return (min - padding, max + padding);
         }
 
-        private void PaintTitle(Graphics g, Plot plot, Rectangle bounds)
+        private void PaintTitle(Graphics g, Plot plot, Rectangle bounds, int spikeCount)
         {
             var titleBounds = GetTitleBounds(bounds);
             // Leave space for the reading at the cursor.
-            titleBounds.Width = Math.Max(0, titleBounds.Width - TextRenderer.MeasureText(g, "00:00:00.000   -100.00 %", Font).Width);
-            TextRenderer.DrawText(g, $"{plot.Recording.ControllerName}: {RawInputRecording.AnalogAxes[plot.Axis]}", Font, titleBounds, TextColor,
+            titleBounds.Width = Math.Max(0, titleBounds.Width - TextRenderer.MeasureText(g, "Spike of 1000 ms   00:00:00.000   raw -100.00 %   filtered -100.00 %", Font).Width);
+            var title = $"{plot.Recording.ControllerName}: {RawInputRecording.AnalogAxes[plot.Axis]}";
+            if (spikeCount > 0)
+                title += spikeCount == 1 ? "   (1 spike)" : $"   ({spikeCount} spikes)";
+            TextRenderer.DrawText(g, title, Font, titleBounds, TextColor,
                 TextFormatFlags.Left | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis);
         }
 
@@ -338,7 +439,16 @@ namespace JoyMap.Forms
                 return;
             var sample = samples[index];
             var reading = string.Create(CultureInfo.InvariantCulture,
-                $"{plot.Recording.StartTime + sample.Time:HH:mm:ss.fff}   {sample.Values[plot.Axis] * 100:0.00} %");
+                $"{plot.Recording.StartTime + sample.Time:HH:mm:ss.fff}   raw {sample.Values[plot.Axis] * 100:0.00} %");
+            if (ShowFiltered && FilterResults.TryGetValue(plot.Recording.InstanceId, out var result))
+            {
+                int filteredIndex = result.Filtered.FindFirst(sample.Time);
+                if (filteredIndex < result.Filtered.Count)
+                    reading += string.Create(CultureInfo.InvariantCulture, $"   filtered {result.Filtered[filteredIndex].Values[plot.Axis] * 100:0.00} %");
+            }
+            var spike = GetSpikes(plot).FirstOrDefault(x => x.Start <= sample.Time && x.End > sample.Time);
+            if (spike != default)
+                reading = $"Spike of {spike.Duration.TotalMilliseconds:0} ms   {reading}";
             TextRenderer.DrawText(g, reading, Font, GetTitleBounds(bounds), TextColor, TextFormatFlags.Right);
         }
 

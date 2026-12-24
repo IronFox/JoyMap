@@ -197,7 +197,7 @@ Worn controllers can report short, random jumps while a stick is barely moved or
 |---|---|---|
 | **Filter out short input spikes** | Off | Enables the filter |
 | **Method** | Hold on sudden jumps | See below |
-| **Jump threshold** | 15% | Smallest sudden axis change treated as a possible spike. 100% is the distance from center to full deflection. Not used by **Median** |
+| **Jump threshold** | 15% | Smallest sudden axis change treated as a possible spike. 100% is the distance from center to full deflection. Not used by the **Median** filter itself, only to highlight spikes in the plots |
 | **Maximum spike duration** | 100 ms | Spikes shorter than this are removed (10-1000 ms) |
 | **Also filter buttons and POV hats** | Off | Delays every press and release by the spike duration, and ignores shorter presses |
 
@@ -220,7 +220,11 @@ Worn controllers can report short, random jumps while a stick is barely moved or
   - The mouse wheel zooms in and out, dragging moves through time, and **Follow latest input** returns to the live view
   - Hovering shows the time and value of each axis under the cursor
   - **Fit height to values** enlarges small movements, **Show All** shows the whole recording
-  - Spikes stay visible at any zoom level, no matter how short they are
+  - Short spikes stay visible at any zoom level
+  - **Filtered output** shows what the [spike filter](#input-spike-filter) makes of the raw input, in the same plot
+  - **Spikes** highlights what the filter recognizes as a spike. The title of each plot counts the visible ones, and hovering over one shows its duration
+  - Both are calculated from the recording with the current filter settings, even if the filter was off or set differently at the time. After changing the settings, the whole recording is calculated again, so you can try out settings on real input
+  - The recording has fewer samples than the live filter sees, so the live output can differ slightly. With the **Median** method, only spikes that reach the jump threshold are marked
 - **File** → **Export Recorded Raw Input ...** writes the recording to an Excel workbook, with one sheet per controller. Axes that never moved are left out
 - Columns are the time, the seconds since the first exported sample, and each axis in percent (-100 to 100)
 - Turning the option off stops the recording but keeps what was recorded. Closing JoyMap discards it

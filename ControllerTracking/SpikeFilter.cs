@@ -87,68 +87,19 @@ namespace JoyMap.ControllerTracking
 
         private class HoldOnJumpChannel(float jumpThreshold, TimeSpan maxSpikeDuration) : ISpikeFilterChannel
         {
-            /// <summary>
-            /// A spike jumps and then stays or returns. This many further steps in the direction
-            /// of the jump, at a steady pace, show that the input is really moving.
-            /// </summary>
-            private const int StepsToConfirmMotion = 3;
-
-            /// <summary>
-            /// Smallest step that counts as motion rather than noise.
-            /// </summary>
-            private float MinStep { get; } = jumpThreshold / 10;
-
+            private JumpDetector Detector { get; } = new(jumpThreshold, maxSpikeDuration);
             private Trajectory Accepted { get; } = new(Trajectory.MinWindow);
-            private float? LastGood { get; set; }
-            private TimeSpan LastGoodTime { get; set; }
-
-            private int JumpDirection { get; set; }
-            private TimeSpan JumpStart { get; set; }
-            private float LastStepValue { get; set; }
-            private float LastStep { get; set; }
-            private int StepCount { get; set; }
 
             public float Apply(float value, TimeSpan now)
             {
-                if (LastGood is not float lastGood || Math.Abs(value - lastGood) < jumpThreshold)
-                    return Accept(value, now);
+                var state = Detector.Add(value, now, out _);
+                if (state == JumpState.Pending)
+                    return Accepted.Extrapolate(Detector.LastGood, now - Detector.LastGoodTime, value);
 
-                // A jump to the other side is a new spike, not a continuation of the current one.
-                int direction = Math.Sign(value - lastGood);
-                if (direction != JumpDirection)
-                {
-                    JumpDirection = direction;
-                    JumpStart = now;
-                    LastStepValue = value;
-                    LastStep = 0;
-                    StepCount = 0;
-                }
-                else
-                {
-                    float step = (value - LastStepValue) * direction;
-                    if (Math.Abs(step) >= MinStep)
-                    {
-                        bool isSteady = StepCount == 0 || Math.Abs(step - LastStep) < jumpThreshold;
-                        StepCount = step <= 0 ? 0 : isSteady ? StepCount + 1 : 1;
-                        LastStep = step;
-                        LastStepValue = value;
-                    }
-                }
-
-                if (StepCount >= StepsToConfirmMotion || now - JumpStart >= maxSpikeDuration)
-                    return Accept(value, now);
-                return Accepted.Extrapolate(lastGood, now - LastGoodTime, value);
-            }
-
-            private float Accept(float value, TimeSpan now)
-            {
-                // The motion before an accepted jump says nothing about the motion after it.
-                if (JumpDirection != 0 && Math.Abs(value - LastGood!.Value) >= jumpThreshold)
+                // The motion before a confirmed jump says nothing about the motion after it.
+                if (state == JumpState.Confirmed)
                     Accepted.Clear();
                 Accepted.Add(now, value);
-                LastGood = value;
-                LastGoodTime = now;
-                JumpDirection = 0;
                 return value;
             }
         }
@@ -157,8 +108,7 @@ namespace JoyMap.ControllerTracking
         {
             // A spike must fill less than half of the window to not affect the median.
             private TimeSpan Window { get; } = maxSpikeDuration * 2;
-            private Queue<(TimeSpan Time, float Value)> Samples { get; } = [];
-            private List<float> Sorted { get; } = [];
+            private SlidingMedian Samples { get; } = new();
 
             // Errors in speed grow with the time they are extrapolated over, so the measurement must grow with it.
             private Trajectory Filtered { get; } = new(
@@ -166,15 +116,9 @@ namespace JoyMap.ControllerTracking
 
             public float Apply(float value, TimeSpan now)
             {
-                Samples.Enqueue((now, value));
-                while (now - Samples.Peek().Time > Window)
-                    Samples.Dequeue();
-
-                Sorted.Clear();
-                foreach (var sample in Samples)
-                    Sorted.Add(sample.Value);
-                Sorted.Sort();
-                float median = Sorted[Sorted.Count / 2];
+                Samples.Add(now, value);
+                Samples.RemoveBefore(now - Window);
+                float median = Samples.Median;
 
                 Filtered.Add(now, median);
                 // During steady motion, the median is the value from half a window ago.
@@ -222,8 +166,15 @@ namespace JoyMap.ControllerTracking
                 if (Samples.Count < 2)
                     return 0;
                 var origin = Samples.Peek().Time;
-                double meanTime = Samples.Average(s => (s.Time - origin).TotalSeconds);
-                double meanValue = Samples.Average(s => s.Value);
+                double meanTime = 0;
+                double meanValue = 0;
+                foreach (var (time, value) in Samples)
+                {
+                    meanTime += (time - origin).TotalSeconds;
+                    meanValue += value;
+                }
+                meanTime /= Samples.Count;
+                meanValue /= Samples.Count;
                 double covariance = 0;
                 double variance = 0;
                 foreach (var (time, value) in Samples)

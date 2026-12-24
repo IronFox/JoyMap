@@ -1,3 +1,4 @@
+using JoyMap.Config;
 using JoyMap.ControllerTracking;
 
 namespace JoyMap.Forms
@@ -8,19 +9,46 @@ namespace JoyMap.Forms
     public partial class RawInputPlotForm : Form
     {
         private RawInputRecorder Recorder { get; }
+        private SpikeFilterReplay FilterReplay { get; } = new();
+        private bool IsReplayingFilter { get; set; }
 
         public RawInputPlotForm(RawInputRecorder recorder)
         {
             Recorder = recorder;
             InitializeComponent();
+            // The tools double as the legend.
+            labelRawColor.ForeColor = RawInputPlotControl.RawColor;
+            labelFilteredColor.ForeColor = RawInputPlotControl.FilteredColor;
+            labelSpikeColor.ForeColor = RawInputPlotControl.SpikeColor;
             UpdateRecordings();
             updateTimer.Start();
         }
 
         private void UpdateRecordings()
         {
-            plots.SetRecordings(Recorder.GetSnapshots());
+            var recordings = Recorder.GetSnapshots();
+            plots.SetRecordings(recordings);
             UpdatePlotHeight();
+            UpdateFilterResults(recordings);
+        }
+
+        private async void UpdateFilterResults(IReadOnlyList<RawInputSnapshot> recordings)
+        {
+            if (IsReplayingFilter || !(chkShowFiltered.Checked || chkHighlightSpikes.Checked))
+                return;
+            IsReplayingFilter = true;
+            try
+            {
+                // Can take a moment for a long recording when the window opens or the settings change.
+                var settings = AppConfig.Instance.SpikeFilter;
+                var results = await Task.Run(() => FilterReplay.Update(recordings, settings));
+                if (!IsDisposed)
+                    plots.SetFilterResults(results);
+            }
+            finally
+            {
+                IsReplayingFilter = false;
+            }
         }
 
         /// <summary>
@@ -57,6 +85,16 @@ namespace JoyMap.Forms
         private void chkFitValues_CheckedChanged(object sender, EventArgs e)
         {
             plots.FitValues = chkFitValues.Checked;
+        }
+
+        private void chkShowFiltered_CheckedChanged(object sender, EventArgs e)
+        {
+            plots.ShowFiltered = chkShowFiltered.Checked;
+        }
+
+        private void chkHighlightSpikes_CheckedChanged(object sender, EventArgs e)
+        {
+            plots.HighlightSpikes = chkHighlightSpikes.Checked;
         }
 
         private void btnShowAll_Click(object sender, EventArgs e)
