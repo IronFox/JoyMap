@@ -12,6 +12,7 @@
   - [Controller Families](#controller-families)
   - [Options](#options)
     - [Input Spike Filter](#input-spike-filter)
+    - [Raw Input Recording](#raw-input-recording)
   - [Global Statuses](#global-statuses)
     - [Global Status Modes](#global-status-modes)
     - [Creating/Editing a Global Status](#creatingediting-a-global-status)
@@ -207,6 +208,16 @@ Worn controllers can report short, random jumps while a stick is barely moved or
 **Tuning:**
 - Spikes still get through: raise the spike duration first, then lower the threshold. If that does not help, try **Median**
 - Quick movement feels delayed: lower the spike duration or raise the threshold
+
+<a id="raw-input-recording"></a>
+#### Raw Input Recording
+
+**Record the last hour of raw axis input in memory** (off by default) samples all analog axes of all connected controllers about every 10 ms, before the spike filter changes them. This shows what a controller really reports, e.g. to find out how high and how long its spikes are.
+
+- **File** → **Export Recorded Raw Input ...** writes the recording to an Excel workbook, with one sheet per controller. Axes that never moved are left out
+- Columns are the time, the seconds since the first exported sample, and each axis in percent (-100 to 100)
+- Turning the option off stops the recording but keeps what was recorded. Closing JoyMap discards it
+- An hour takes about 13 MB of memory per controller
 
 <a id="global-statuses"></a>
 ### Global Statuses

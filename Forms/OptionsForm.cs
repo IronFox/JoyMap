@@ -11,7 +11,7 @@ namespace JoyMap.Forms
         private static IReadOnlyList<SpikeFilterMethod> Methods { get; } =
             [SpikeFilterMethod.HoldOnJump, SpikeFilterMethod.Median];
 
-        public OptionsForm(SpikeFilterSettings spikeFilter)
+        public OptionsForm(SpikeFilterSettings spikeFilter, bool recordRawInput)
         {
             InitializeComponent();
 
@@ -21,6 +21,7 @@ namespace JoyMap.Forms
             numThreshold.Value = Math.Clamp((decimal)spikeFilter.JumpThreshold * 100, numThreshold.Minimum, numThreshold.Maximum);
             numDuration.Value = Math.Clamp(spikeFilter.SpikeDurationMs, numDuration.Minimum, numDuration.Maximum);
             chkIncludeButtons.Checked = spikeFilter.IncludeButtons;
+            chkRecordRawInput.Checked = recordRawInput;
             UpdateControls();
         }
 
@@ -35,6 +36,11 @@ namespace JoyMap.Forms
             SpikeDurationMs = (int)numDuration.Value,
             IncludeButtons = chkIncludeButtons.Checked
         };
+
+        /// <summary>
+        /// Whether raw input should be recorded, as currently entered.
+        /// </summary>
+        internal bool RecordRawInput => chkRecordRawInput.Checked;
 
         private SpikeFilterMethod SelectedMethod => Methods[cbMethod.SelectedIndex];
 

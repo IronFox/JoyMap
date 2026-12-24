@@ -42,6 +42,7 @@
             toolStripMenuItem6 = new ToolStripSeparator();
             editControllerFamiliesToolStripMenuItem = new ToolStripMenuItem();
             optionsToolStripMenuItem = new ToolStripMenuItem();
+            exportRawInputToolStripMenuItem = new ToolStripMenuItem();
             toolStripMenuItem8 = new ToolStripSeparator();
             quitToolStripMenuItem = new ToolStripMenuItem();
             profilesToolStripMenuItem = new ToolStripMenuItem();
@@ -188,10 +189,11 @@
             // 
             // fileToolStripMenuItem
             // 
-            fileToolStripMenuItem.DropDownItems.AddRange(new ToolStripItem[] { saveDebugOnlyToolStripMenuItem, toolStripMenuItem6, editControllerFamiliesToolStripMenuItem, optionsToolStripMenuItem, toolStripMenuItem8, quitToolStripMenuItem });
+            fileToolStripMenuItem.DropDownItems.AddRange(new ToolStripItem[] { saveDebugOnlyToolStripMenuItem, toolStripMenuItem6, editControllerFamiliesToolStripMenuItem, optionsToolStripMenuItem, exportRawInputToolStripMenuItem, toolStripMenuItem8, quitToolStripMenuItem });
             fileToolStripMenuItem.Name = "fileToolStripMenuItem";
             fileToolStripMenuItem.Size = new Size(54, 29);
             fileToolStripMenuItem.Text = "File";
+            fileToolStripMenuItem.DropDownOpening += fileToolStripMenuItem_DropDownOpening;
             // 
             // saveDebugOnlyToolStripMenuItem
             // 
@@ -218,6 +220,13 @@
             optionsToolStripMenuItem.Size = new Size(311, 34);
             optionsToolStripMenuItem.Text = "Options ...";
             optionsToolStripMenuItem.Click += optionsToolStripMenuItem_Click;
+            // 
+            // exportRawInputToolStripMenuItem
+            // 
+            exportRawInputToolStripMenuItem.Name = "exportRawInputToolStripMenuItem";
+            exportRawInputToolStripMenuItem.Size = new Size(311, 34);
+            exportRawInputToolStripMenuItem.Text = "Export Recorded Raw Input ...";
+            exportRawInputToolStripMenuItem.Click += exportRawInputToolStripMenuItem_Click;
             // 
             // toolStripMenuItem8
             // 
@@ -1254,6 +1263,7 @@
         private ToolStripSeparator toolStripMenuItem7;
         private ToolStripMenuItem editControllerFamiliesToolStripMenuItem;
         private ToolStripMenuItem optionsToolStripMenuItem;
+        private ToolStripMenuItem exportRawInputToolStripMenuItem;
         private ToolStripSeparator toolStripMenuItem8;
         private TabControl tabControl;
         private TabPage tabEvents;

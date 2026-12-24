@@ -59,6 +59,7 @@ namespace JoyMap
             try { Directory.CreateDirectory(Path.GetDirectoryName(LogFilePath)!); File.WriteAllText(LogFilePath, ""); } catch { }
             var families = Registry.LoadAll();
                 InputMonitor = new InputMonitor(Handle, families);
+                InputMonitor.RawInputRecorder.Enabled = AppConfig.Instance.RecordRawInput;
                 GlobalKeyboardHook.Install();
                 RefreshProfileList();
 #if !DEBUG
@@ -830,17 +831,62 @@ namespace JoyMap
 
         private void optionsToolStripMenuItem_Click(object sender, EventArgs e)
         {
-            using var form = new OptionsForm(AppConfig.Instance.SpikeFilter);
+            using var form = new OptionsForm(AppConfig.Instance.SpikeFilter, AppConfig.Instance.RecordRawInput);
             if (form.ShowDialog(this) != DialogResult.OK)
                 return;
+            InputMonitor.RawInputRecorder.Enabled = form.RecordRawInput;
             try
             {
-                AppConfig.Instance.UpdateSpikeFilter(form.SpikeFilter);
+                AppConfig.Instance.UpdateOptions(form.SpikeFilter, form.RecordRawInput);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
                 Log("Failed to save options", ex);
                 MessageBox.Show(this, $"The options are active, but could not be saved and will be lost on exit:\n{ex.Message}", "Options", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+        }
+
+        private void fileToolStripMenuItem_DropDownOpening(object sender, EventArgs e)
+        {
+            exportRawInputToolStripMenuItem.Enabled = !IsExportingRawInput && InputMonitor.RawInputRecorder.HasData;
+        }
+
+        private bool IsExportingRawInput { get; set; }
+
+        private async void exportRawInputToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            // Taken before asking for the file name, so that the export ends when it was requested.
+            var recordings = InputMonitor.RawInputRecorder.GetSnapshots();
+            if (recordings.Count == 0)
+            {
+                MessageBox.Show(this, "No axis has moved since the recording began.", "Export Recorded Raw Input", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            using var dialog = new SaveFileDialog
+            {
+                Title = "Export Recorded Raw Input",
+                Filter = "Excel Workbook (*.xlsx)|*.xlsx",
+                FileName = $"JoyMap raw input {DateTime.Now:yyyy-MM-dd HH-mm-ss}.xlsx"
+            };
+            if (dialog.ShowDialog(this) != DialogResult.OK)
+                return;
+
+            var path = dialog.FileName;
+            IsExportingRawInput = true;
+            try
+            {
+                Log($"Exporting raw input to {path} ...");
+                await Task.Run(() => RawInputExcelExport.Write(path, recordings));
+                Log($"Raw input exported to {path}");
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                Log("Failed to export raw input", ex);
+                MessageBox.Show(this, $"The recorded input could not be exported:\n{ex.Message}", "Export Recorded Raw Input", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+            finally
+            {
+                IsExportingRawInput = false;
             }
         }
 

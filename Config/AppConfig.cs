@@ -51,6 +51,9 @@ namespace JoyMap.Config
         /// <summary>Optional suppression of short input spikes, for all controllers.</summary>
         public SpikeFilterSettings SpikeFilter { get; set => field = value ?? new(); } = new();
 
+        /// <summary>Whether to keep the recent raw axis input of all controllers in memory.</summary>
+        public bool RecordRawInput { get; set; }
+
         // ── Resolved path helpers ─────────────────────────────────────────────
 
         private static string Resolve(string directory)
@@ -104,14 +107,15 @@ namespace JoyMap.Config
         }
 
         /// <summary>
-        /// Replaces the spike filter settings and persists the config.
-        /// The new settings take effect immediately, even if they cannot be saved.
+        /// Replaces the user-configurable options and persists the config.
+        /// The new options are set even if they cannot be saved.
         /// </summary>
         /// <exception cref="IOException">The config file could not be written.</exception>
         /// <exception cref="UnauthorizedAccessException">The config file could not be written.</exception>
-        internal void UpdateSpikeFilter(SpikeFilterSettings settings)
+        internal void UpdateOptions(SpikeFilterSettings spikeFilter, bool recordRawInput)
         {
-            SpikeFilter = settings;
+            SpikeFilter = spikeFilter;
+            RecordRawInput = recordRawInput;
             Write(this);
         }
 

@@ -37,6 +37,8 @@ namespace JoyMap.Forms
             labelDuration = new Label();
             numDuration = new NumericUpDown();
             chkIncludeButtons = new CheckBox();
+            chkRecordRawInput = new CheckBox();
+            labelRecordHelp = new Label();
             btnOk = new Button();
             btnCancel = new Button();
             ((System.ComponentModel.ISupportInitialize)numThreshold).BeginInit();
@@ -131,14 +133,32 @@ namespace JoyMap.Forms
             chkIncludeButtons.Text = "Also filter buttons and POV hats (delays every press)";
             chkIncludeButtons.UseVisualStyleBackColor = true;
             // 
+            // chkRecordRawInput
+            // 
+            chkRecordRawInput.AutoSize = true;
+            chkRecordRawInput.Location = new Point(12, 330);
+            chkRecordRawInput.Name = "chkRecordRawInput";
+            chkRecordRawInput.Size = new Size(654, 29);
+            chkRecordRawInput.TabIndex = 9;
+            chkRecordRawInput.Text = "Record the last hour of raw axis input in memory";
+            chkRecordRawInput.UseVisualStyleBackColor = true;
+            // 
+            // labelRecordHelp
+            // 
+            labelRecordHelp.Location = new Point(36, 364);
+            labelRecordHelp.Name = "labelRecordHelp";
+            labelRecordHelp.Size = new Size(630, 82);
+            labelRecordHelp.TabIndex = 10;
+            labelRecordHelp.Text = "Records every 10 ms, before the spike filter. Save it with File > Export Recorded Raw Input. Lost when JoyMap closes.";
+            // 
             // btnOk
             // 
             btnOk.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
             btnOk.DialogResult = DialogResult.OK;
-            btnOk.Location = new Point(332, 326);
+            btnOk.Location = new Point(332, 460);
             btnOk.Name = "btnOk";
             btnOk.Size = new Size(164, 34);
-            btnOk.TabIndex = 9;
+            btnOk.TabIndex = 11;
             btnOk.Text = "Ok";
             btnOk.UseVisualStyleBackColor = true;
             // 
@@ -146,10 +166,10 @@ namespace JoyMap.Forms
             // 
             btnCancel.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
             btnCancel.DialogResult = DialogResult.Cancel;
-            btnCancel.Location = new Point(502, 326);
+            btnCancel.Location = new Point(502, 460);
             btnCancel.Name = "btnCancel";
             btnCancel.Size = new Size(164, 34);
-            btnCancel.TabIndex = 10;
+            btnCancel.TabIndex = 12;
             btnCancel.Text = "Cancel";
             btnCancel.UseVisualStyleBackColor = true;
             // 
@@ -159,7 +179,7 @@ namespace JoyMap.Forms
             AutoScaleDimensions = new SizeF(10F, 25F);
             AutoScaleMode = AutoScaleMode.Font;
             CancelButton = btnCancel;
-            ClientSize = new Size(678, 372);
+            ClientSize = new Size(678, 506);
             Controls.Add(chkSpikeFilter);
             Controls.Add(labelMethod);
             Controls.Add(cbMethod);
@@ -169,6 +189,8 @@ namespace JoyMap.Forms
             Controls.Add(labelDuration);
             Controls.Add(numDuration);
             Controls.Add(chkIncludeButtons);
+            Controls.Add(chkRecordRawInput);
+            Controls.Add(labelRecordHelp);
             Controls.Add(btnOk);
             Controls.Add(btnCancel);
             FormBorderStyle = FormBorderStyle.FixedDialog;
@@ -194,6 +216,8 @@ namespace JoyMap.Forms
         private Label labelDuration;
         private NumericUpDown numDuration;
         private CheckBox chkIncludeButtons;
+        private CheckBox chkRecordRawInput;
+        private Label labelRecordHelp;
         private Button btnOk;
         private Button btnCancel;
     }

@@ -1,6 +1,4 @@
-﻿using JoyMap.Config;
-using SharpDX.DirectInput;
-using System.Diagnostics;
+﻿using SharpDX.DirectInput;
 
 namespace JoyMap.ControllerTracking
 {
@@ -55,7 +53,7 @@ namespace JoyMap.ControllerTracking
             Family?.SignalEnd(instanceGuid);
         }
 
-        private float XOf(int[] povs, int index)
+        private static float XOf(int[] povs, int index)
         {
             if (povs.Length > index)
             {
@@ -71,7 +69,7 @@ namespace JoyMap.ControllerTracking
             return 0;
         }
 
-        private float YOf(int[] povs, int index)
+        private static float YOf(int[] povs, int index)
         {
             if (povs.Length > index)
             {
@@ -101,13 +99,13 @@ namespace JoyMap.ControllerTracking
             return bits;
         }
 
-        internal void UpdateInstance(JoystickState state, int axisResolution, SpikeFilter filter)
+        internal static InputState ToInputState(JoystickState state, int axisResolution)
         {
             var buttons = state.Buttons;
             int buttonCount = buttons?.Length ?? 0;
             ulong buttonsBits = PackButtons(buttons);
 
-            var currentState = new InputState(
+            return new InputState(
                 X: state.X / (float)axisResolution,
                 Y: state.Y / (float)axisResolution,
                 Z: state.Z / (float)axisResolution,
@@ -120,7 +118,6 @@ namespace JoyMap.ControllerTracking
                 ButtonCount: buttonCount,
                 ButtonsBits: buttonsBits
             );
-            Update(filter.Apply(currentState, AppConfig.Instance.SpikeFilter, Stopwatch.GetElapsedTime(0)));
         }
     }
 }
