@@ -59,6 +59,7 @@ namespace JoyMap
             try { Directory.CreateDirectory(Path.GetDirectoryName(LogFilePath)!); File.WriteAllText(LogFilePath, ""); } catch { }
             var families = Registry.LoadAll();
                 InputMonitor = new InputMonitor(Handle, families);
+                ApplyOptions();
                 GlobalKeyboardHook.Install();
                 RefreshProfileList();
 #if !DEBUG
@@ -826,6 +827,92 @@ namespace JoyMap
         {
             using var form = new ControllerFamiliesForm(InputMonitor);
             form.ShowDialog(this);
+        }
+
+        private void optionsToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            using var form = new OptionsForm(AppConfig.Instance.SpikeFilter, AppConfig.Instance.RecordRawInput);
+            if (form.ShowDialog(this) != DialogResult.OK)
+                return;
+            try
+            {
+                AppConfig.Instance.UpdateOptions(form.SpikeFilter, form.RecordRawInput);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                Log("Failed to save options", ex);
+                MessageBox.Show(this, $"The options are active, but could not be saved and will be lost on exit:\n{ex.Message}", "Options", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+            ApplyOptions();
+        }
+
+        private void ApplyOptions()
+        {
+            var config = AppConfig.Instance;
+            InputMonitor.RawInputRecorder.Enabled = config.RecordRawInput;
+            // Filtering and recording both need input to be polled at the intended rate.
+            TimerResolution.IsHigh = config.SpikeFilter.Enabled || config.RecordRawInput;
+        }
+
+        private void fileToolStripMenuItem_DropDownOpening(object sender, EventArgs e)
+        {
+            bool hasData = InputMonitor.RawInputRecorder.HasData;
+            plotRawInputToolStripMenuItem.Enabled = hasData;
+            exportRawInputToolStripMenuItem.Enabled = hasData && !IsExportingRawInput;
+        }
+
+        private RawInputPlotForm? PlotForm { get; set; }
+
+        private void plotRawInputToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            if (PlotForm is null)
+            {
+                PlotForm = new RawInputPlotForm(InputMonitor.RawInputRecorder);
+                PlotForm.FormClosed += (_, _) => PlotForm = null;
+                PlotForm.Show();
+            }
+            if (PlotForm.WindowState == FormWindowState.Minimized)
+                PlotForm.WindowState = FormWindowState.Normal;
+            PlotForm.Activate();
+        }
+
+        private bool IsExportingRawInput { get; set; }
+
+        private async void exportRawInputToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            // Taken before asking for the file name, so that the export ends when it was requested.
+            var recordings = InputMonitor.RawInputRecorder.GetSnapshots();
+            if (recordings.Count == 0)
+            {
+                MessageBox.Show(this, "No axis has moved since the recording began.", "Export Recorded Raw Input", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            using var dialog = new SaveFileDialog
+            {
+                Title = "Export Recorded Raw Input",
+                Filter = "Excel Workbook (*.xlsx)|*.xlsx",
+                FileName = $"JoyMap raw input {DateTime.Now:yyyy-MM-dd HH-mm-ss}.xlsx"
+            };
+            if (dialog.ShowDialog(this) != DialogResult.OK)
+                return;
+
+            var path = dialog.FileName;
+            IsExportingRawInput = true;
+            try
+            {
+                Log($"Exporting raw input to {path} ...");
+                await Task.Run(() => RawInputExcelExport.Write(path, recordings));
+                Log($"Raw input exported to {path}");
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                Log("Failed to export raw input", ex);
+                MessageBox.Show(this, $"The recorded input could not be exported:\n{ex.Message}", "Export Recorded Raw Input", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+            finally
+            {
+                IsExportingRawInput = false;
+            }
         }
 
         internal void ApplyHidingForCurrentProfile()

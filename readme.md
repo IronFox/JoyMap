@@ -10,6 +10,9 @@
     - [Settings Tab](#settings-tab)
   - [Save and Load](#save-and-load)
   - [Controller Families](#controller-families)
+  - [Options](#options)
+    - [Input Spike Filter](#input-spike-filter)
+    - [Raw Input Recording](#raw-input-recording)
   - [Global Statuses](#global-statuses)
     - [Global Status Modes](#global-status-modes)
     - [Creating/Editing a Global Status](#creatingediting-a-global-status)
@@ -179,6 +182,53 @@ Controller families allow treating different physical controllers as functionall
 **Use Case Example:**
 - Group "Logitech F310" and "Xbox 360 Controller" in a "Gamepad" family
 - Triggers recorded on F310 will now also accept input from Xbox 360 Controller
+
+<a id="options"></a>
+### Options
+
+**File** → **Options ...** opens the application-wide options. They apply to all profiles and controllers, take effect on **Ok**, and are saved in `[My Documents]\JoyMap\Config.json`.
+
+<a id="input-spike-filter"></a>
+#### Input Spike Filter
+
+Worn controllers can report short, random jumps while a stick is barely moved or not touched at all. The spike filter removes these before triggers and Xbox axis bindings see them. It is **off by default**.
+
+| Option | Default | Meaning |
+|---|---|---|
+| **Filter out short input spikes** | Off | Enables the filter |
+| **Method** | Hold on sudden jumps | See below |
+| **Jump threshold** | 15% | Smallest sudden axis change treated as a possible spike. 100% is the distance from center to full deflection. Not used by the **Median** filter itself, only to highlight spikes in the plots |
+| **Maximum spike duration** | 100 ms | Spikes shorter than this are removed (10-1000 ms) |
+| **Also filter buttons and POV hats** | Off | Delays every press and release by the spike duration, and ignores shorter presses |
+
+**Methods:**
+- **Hold on sudden jumps**: When an axis jumps by at least the threshold, JoyMap keeps the last good value until the axis returns, keeps moving steadily in the same direction, or the jump has outlasted the spike duration. Slow and moderate movement passes without delay; only very quick movement is delayed, by up to the spike duration.
+- **Median**: Always reports the median of the recent past. This also catches spikes that build up gradually, but is slow to notice when a movement starts: quick movement is delayed by most of the spike duration. Slow movement can occasionally trigger twice when it crosses a threshold; use **Delay Release** on the trigger if that happens.
+
+**Prediction:** To make up for the delay of the filter, JoyMap always continues the current motion: the position it reports to triggers and Xbox axes is the filtered position plus the current speed times the delay. The prediction never goes beyond what the controller really reports, so stopping short of a threshold does not trigger it. A sudden movement out of rest cannot be predicted.
+
+**Tuning:**
+- Spikes still get through: raise the spike duration first, then lower the threshold. If that does not help, try **Median**
+- Quick movement feels delayed: use **Hold on sudden jumps**, lower the spike duration, or raise the threshold
+
+<a id="raw-input-recording"></a>
+#### Raw Input Recording
+
+**Record the last hour of raw axis input in memory** (off by default) samples all analog axes of all connected controllers about every 10 ms, before the spike filter changes them. This shows what a controller really reports, e.g. to find out how high and how long its spikes are.
+
+- **File** → **Plot Recorded Raw Input ...** opens a window with one plot per axis that has moved, all over the same time range. It keeps updating while recording
+  - The mouse wheel zooms in and out, dragging moves through time, and **Follow latest input** returns to the live view
+  - Hovering shows the time and value of each axis under the cursor
+  - **Fit height to values** enlarges small movements, **Show All** shows the whole recording
+  - Short spikes stay visible at any zoom level
+  - **Filtered output** shows what the [spike filter](#input-spike-filter) makes of the raw input, in the same plot
+  - **Spikes** highlights what the filter recognizes as a spike. The title of each plot counts the visible ones, and hovering over one shows its duration
+  - Both are calculated from the recording with the current filter settings, even if the filter was off or set differently at the time. After changing the settings, the whole recording is calculated again, so you can try out settings on real input
+  - The recording has fewer samples than the live filter sees, so the live output can differ slightly. With the **Median** method, only spikes that reach the jump threshold are marked
+- **File** → **Export Recorded Raw Input ...** writes the recording to an Excel workbook, with one sheet per controller. Axes that never moved are left out
+- Columns are the time, the seconds since the first exported sample, and each axis in percent (-100 to 100)
+- Turning the option off stops the recording but keeps what was recorded. Closing JoyMap discards it
+- An hour takes about 13 MB of memory per controller
 
 <a id="global-statuses"></a>
 ### Global Statuses
@@ -912,6 +962,9 @@ The Action Dialog has a second mode — **On-Change** — available via its seco
 - Check Windows **Game Controllers** (joy.cpl) to verify detection
 - For HOTAS/throttles: May appear as "Supplemental" or "Flight" device type
 - Try USB connection (not Bluetooth) to rule out connection issues
+
+**Inputs trigger randomly or axes jump without being moved:**
+- The controller is probably worn. Enable the [Input Spike Filter](#input-spike-filter) in **File** → **Options ...**
 
 **Profile doesn't auto-activate:**
 - Check process/window regex is correct (use **Pick...** to recapture)

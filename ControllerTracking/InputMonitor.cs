@@ -1,6 +1,8 @@
-﻿using JoyMap.Util;
+﻿using JoyMap.Config;
+using JoyMap.Util;
 using SharpDX.DirectInput;
 using System.Collections.Concurrent;
+using System.Diagnostics;
 
 namespace JoyMap.ControllerTracking
 {
@@ -9,6 +11,7 @@ namespace JoyMap.ControllerTracking
     {
         public Joystick? Joystick { get; private set; }
         public bool IsAcquired { get; private set; } = false;
+        private SpikeFilter SpikeFilter { get; } = new();
 
         public const int Resolution = 10000;
         public void Begin(DirectInput di, IntPtr windowHandle, CancellationToken cancel)
@@ -54,7 +57,9 @@ namespace JoyMap.ControllerTracking
                 try
                 {
                     Joystick.Poll();
-                    TargetStatus.UpdateInstance(Joystick.GetCurrentState(), Resolution);
+                    var raw = InstanceStatus.ToInputState(Joystick.GetCurrentState(), Resolution);
+                    Owner.RawInputRecorder.Record(Device.InstanceGuid, Device.ProductName, raw);
+                    TargetStatus.Update(SpikeFilter.Apply(raw, AppConfig.Instance.SpikeFilter, Stopwatch.GetElapsedTime(0)));
                 }
                 catch (Exception ex)
                 {
@@ -179,6 +184,7 @@ namespace JoyMap.ControllerTracking
     public class InputMonitor : IDisposable
     {
         private CancellationTokenSource Cancel { get; } = new();
+        public RawInputRecorder RawInputRecorder { get; } = new();
         public InputMonitor(IntPtr windowHandle, IReadOnlyCollection<JsonControllerFamily> controllerFamilies)
         {
             var di = new DirectInput();
