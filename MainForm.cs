@@ -856,7 +856,24 @@ namespace JoyMap
 
         private void fileToolStripMenuItem_DropDownOpening(object sender, EventArgs e)
         {
-            exportRawInputToolStripMenuItem.Enabled = !IsExportingRawInput && InputMonitor.RawInputRecorder.HasData;
+            bool hasData = InputMonitor.RawInputRecorder.HasData;
+            plotRawInputToolStripMenuItem.Enabled = hasData;
+            exportRawInputToolStripMenuItem.Enabled = hasData && !IsExportingRawInput;
+        }
+
+        private RawInputPlotForm? PlotForm { get; set; }
+
+        private void plotRawInputToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            if (PlotForm is null)
+            {
+                PlotForm = new RawInputPlotForm(InputMonitor.RawInputRecorder);
+                PlotForm.FormClosed += (_, _) => PlotForm = null;
+                PlotForm.Show();
+            }
+            if (PlotForm.WindowState == FormWindowState.Minimized)
+                PlotForm.WindowState = FormWindowState.Normal;
+            PlotForm.Activate();
         }
 
         private bool IsExportingRawInput { get; set; }

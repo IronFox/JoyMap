@@ -42,6 +42,7 @@
             toolStripMenuItem6 = new ToolStripSeparator();
             editControllerFamiliesToolStripMenuItem = new ToolStripMenuItem();
             optionsToolStripMenuItem = new ToolStripMenuItem();
+            plotRawInputToolStripMenuItem = new ToolStripMenuItem();
             exportRawInputToolStripMenuItem = new ToolStripMenuItem();
             toolStripMenuItem8 = new ToolStripSeparator();
             quitToolStripMenuItem = new ToolStripMenuItem();
@@ -189,7 +190,7 @@
             // 
             // fileToolStripMenuItem
             // 
-            fileToolStripMenuItem.DropDownItems.AddRange(new ToolStripItem[] { saveDebugOnlyToolStripMenuItem, toolStripMenuItem6, editControllerFamiliesToolStripMenuItem, optionsToolStripMenuItem, exportRawInputToolStripMenuItem, toolStripMenuItem8, quitToolStripMenuItem });
+            fileToolStripMenuItem.DropDownItems.AddRange(new ToolStripItem[] { saveDebugOnlyToolStripMenuItem, toolStripMenuItem6, editControllerFamiliesToolStripMenuItem, optionsToolStripMenuItem, plotRawInputToolStripMenuItem, exportRawInputToolStripMenuItem, toolStripMenuItem8, quitToolStripMenuItem });
             fileToolStripMenuItem.Name = "fileToolStripMenuItem";
             fileToolStripMenuItem.Size = new Size(54, 29);
             fileToolStripMenuItem.Text = "File";
@@ -220,6 +221,13 @@
             optionsToolStripMenuItem.Size = new Size(311, 34);
             optionsToolStripMenuItem.Text = "Options ...";
             optionsToolStripMenuItem.Click += optionsToolStripMenuItem_Click;
+            // 
+            // plotRawInputToolStripMenuItem
+            // 
+            plotRawInputToolStripMenuItem.Name = "plotRawInputToolStripMenuItem";
+            plotRawInputToolStripMenuItem.Size = new Size(311, 34);
+            plotRawInputToolStripMenuItem.Text = "Plot Recorded Raw Input ...";
+            plotRawInputToolStripMenuItem.Click += plotRawInputToolStripMenuItem_Click;
             // 
             // exportRawInputToolStripMenuItem
             // 
@@ -1263,6 +1271,7 @@
         private ToolStripSeparator toolStripMenuItem7;
         private ToolStripMenuItem editControllerFamiliesToolStripMenuItem;
         private ToolStripMenuItem optionsToolStripMenuItem;
+        private ToolStripMenuItem plotRawInputToolStripMenuItem;
         private ToolStripMenuItem exportRawInputToolStripMenuItem;
         private ToolStripSeparator toolStripMenuItem8;
         private TabControl tabControl;

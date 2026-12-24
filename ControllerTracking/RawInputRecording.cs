@@ -20,7 +20,7 @@ namespace JoyMap.ControllerTracking
         string ControllerName,
         DateTime StartTime,
         IReadOnlyList<int> Axes,
-        IEnumerable<RawInputSample> Samples
+        RawInputSamples Samples
         );
 
     /// <summary>
@@ -100,7 +100,7 @@ namespace JoyMap.ControllerTracking
                     ControllerName: controllerName,
                     StartTime: startTime,
                     Axes: [.. Enumerable.Range(0, AxisValues.AxisCount).Where(i => HasMoved[i])],
-                    Samples: chunks.SelectMany(x => x).Take(count).SkipWhile(x => x.Time < oldest)
+                    Samples: new RawInputSamples(chunks, offset: 0, count).Since(oldest)
                     );
             }
         }

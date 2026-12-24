@@ -149,7 +149,7 @@ namespace JoyMap.Forms
             labelRecordHelp.Name = "labelRecordHelp";
             labelRecordHelp.Size = new Size(630, 82);
             labelRecordHelp.TabIndex = 10;
-            labelRecordHelp.Text = "Records every 10 ms, before the spike filter. Save it with File > Export Recorded Raw Input. Lost when JoyMap closes.";
+            labelRecordHelp.Text = "Records every 10 ms, before the spike filter. Plot or export it from the File menu. Lost when JoyMap closes.";
             // 
             // btnOk
             // 

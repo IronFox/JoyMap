@@ -216,6 +216,11 @@ Worn controllers can report short, random jumps while a stick is barely moved or
 
 **Record the last hour of raw axis input in memory** (off by default) samples all analog axes of all connected controllers about every 10 ms, before the spike filter changes them. This shows what a controller really reports, e.g. to find out how high and how long its spikes are.
 
+- **File** → **Plot Recorded Raw Input ...** opens a window with one plot per axis that has moved, all over the same time range. It keeps updating while recording
+  - The mouse wheel zooms in and out, dragging moves through time, and **Follow latest input** returns to the live view
+  - Hovering shows the time and value of each axis under the cursor
+  - **Fit height to values** enlarges small movements, **Show All** shows the whole recording
+  - Spikes stay visible at any zoom level, no matter how short they are
 - **File** → **Export Recorded Raw Input ...** writes the recording to an Excel workbook, with one sheet per controller. Axes that never moved are left out
 - Columns are the time, the seconds since the first exported sample, and each axis in percent (-100 to 100)
 - Turning the option off stops the recording but keeps what was recorded. Closing JoyMap discards it
